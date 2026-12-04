@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Age in Space</title>
+<style>
+  :root{--navy:#0B1026;--card:#151C3A;--line:#26305A;--orange:#FC8D1E;--yellow:#FFEE58;--text:#EAF0FF;--mut:#9AA6C8;}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{background:var(--navy);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;overflow-x:hidden;}
+  #stars{position:fixed;inset:0;z-index:0;pointer-events:none;}
+  .wrap{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:28px 18px 40px;}
+  .brand{font-size:13px;letter-spacing:2px;color:var(--orange);font-weight:800;text-transform:uppercase;}
+  h1{font-size:34px;line-height:1.15;margin:6px 0 8px;font-weight:800;}
+  h1 span{color:var(--yellow);}
+  .sub{color:var(--mut);font-size:16px;line-height:1.5;margin-bottom:22px;}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;}
+  label{display:block;font-size:14px;color:var(--mut);margin:0 0 6px;font-weight:600;}
+  input{width:100%;font-size:18px;padding:14px;border-radius:12px;border:1px solid var(--line);background:#0F1530;color:var(--text);margin-bottom:14px;color-scheme:dark;}
+  input:focus{outline:2px solid var(--orange);}
+  .btn{width:100%;border:0;border-radius:14px;padding:16px;font-size:19px;font-weight:800;background:var(--orange);color:#1A1200;cursor:pointer;}
+  .btn:active{transform:scale(.98);}
+  .btn.ghost{background:transparent;border:2px solid var(--yellow);color:var(--yellow);margin-top:16px;}
+  .err{color:#FF8A8A;font-size:14px;min-height:18px;margin-top:8px;}
+  #result{display:none;margin-top:24px;}
+  .hero{text-align:center;background:linear-gradient(135deg,#1E2A5C,#151C3A);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px;}
+  .hero .big{font-size:22px;font-weight:800;line-height:1.35;}
+  .hero .big b{color:var(--yellow);}
+  .earth{color:var(--mut);font-size:14px;margin-top:6px;}
+  .planet{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px;opacity:0;transform:translateY(12px);animation:up .45s forwards;}
+  @keyframes up{to{opacity:1;transform:none;}}
+  .dot{width:46px;height:46px;border-radius:50%;flex:0 0 46px;box-shadow:inset -8px -6px 0 rgba(0,0,0,.25);}
+  .pinfo{flex:1;}
+  .pname{font-size:18px;font-weight:800;}
+  .pnote{font-size:13px;color:var(--mut);margin-top:2px;}
+  .pval{text-align:right;}
+  .age{font-size:22px;font-weight:800;color:var(--yellow);}
+  .wt{font-size:13px;color:var(--mut);}
+  .fact{margin-top:16px;border-left:4px solid var(--orange);background:#1A1530;border-radius:0 14px 14px 0;padding:14px 16px;font-size:15px;line-height:1.5;}
+  footer{text-align:center;color:var(--mut);font-size:13px;margin-top:28px;}
+  footer b{color:var(--orange);}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="wrap">
+  <div class="brand">Worksmarto · Space Lab</div>
+  <h1>My Age in <span>Space</span> 🚀</h1>
+  <p class="sub">Every planet takes its own time to go around the Sun. See how old (and how heavy) you'd be out there.</p>
+
+  <div class="panel">
+    <label for="dob">Your birthday</label>
+    <input type="date" id="dob">
+    <label for="kg">Your weight in kg (optional)</label>
+    <input type="number" id="kg" inputmode="decimal" placeholder="e.g. 65" min="1" max="400">
+    <button class="btn" id="go">Launch 🚀</button>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div id="result">
+    <div class="hero"><div class="big" id="headline"></div><div class="earth" id="earthline"></div></div>
+    <div id="list"></div>
+    <div class="fact" id="fact"></div>
+    <button class="btn ghost" id="share">Share my space age</button>
+  </div>
+
+  <footer>Built with AI by <b>worksmarto.com</b><br>Works offline · No data leaves your phone</footer>
+</div>
+
+<script>
+// Orbital period (Earth years) and surface gravity (Earth = 1)
+var PLANETS = [
+  {n:"Mercury", y:0.2408, g:0.38, c:"#B5B0A8", note:"Closest to the Sun"},
+  {n:"Venus",   y:0.6152, g:0.91, c:"#E8C27A", note:"Hottest planet"},
+  {n:"Moon",    y:null,   g:0.166,c:"#D9D9D9", note:"Orbits Earth, so same age"},
+  {n:"Mars",    y:1.8808, g:0.38, c:"#E0663A", note:"The red planet"},
+  {n:"Jupiter", y:11.862, g:2.53, c:"#D8A774", note:"Biggest planet"},
+  {n:"Saturn",  y:29.457, g:1.07, c:"#E9D59A", note:"Famous rings"},
+  {n:"Uranus",  y:84.02,  g:0.89, c:"#8FD8E0", note:"Spins on its side"},
+  {n:"Neptune", y:164.8,  g:1.14, c:"#4A7BE0", note:"Windiest planet"}
+];
+var FACTS = [
+  "A day on Venus is longer than its year.",
+  "Neptune has gone around the Sun only once since it was discovered in 1846.",
+  "On Mars, sunsets look blue.",
+  "Jupiter is so big that all the other planets could fit inside it.",
+  "Saturn is light enough that it would float in a giant bathtub of water.",
+  "The International Space Station circles Earth about every 90 minutes."
+];
+var shareText = "";
+
+function fmt(x){ return x >= 10 ? x.toFixed(1) : x.toFixed(2); }
+
+document.getElementById("go").addEventListener("click", function(){
+  var err = document.getElementById("err");
+  err.textContent = "";
+  var v = document.getElementById("dob").value;
+  if(!v){ err.textContent = "Pick your birthday first."; return; }
+  var born = new Date(v + "T00:00:00");
+  var now = new Date();
+  if(isNaN(born) || born > now){ err.textContent = "That date is in the future. Try again."; return; }
+  var earthYears = (now - born) / (365.25 * 24 * 3600 * 1000);
+  var kg = parseFloat(document.getElementById("kg").value);
+  var hasKg = !isNaN(kg) && kg > 0;
+
+  var list = document.getElementById("list");
+  list.innerHTML = "";
+  PLANETS.forEach(function(p, i){
+    var age = p.y ? earthYears / p.y : earthYears;
+    var row = document.createElement("div");
+    row.className = "planet";
+    row.style.animationDelay = (i * 0.07) + "s";
+    row.innerHTML =
+      '<div class="dot" style="background:' + p.c + '"></div>' +
+      '<div class="pinfo"><div class="pname">' + p.n + '</div><div class="pnote">' + p.note + '</div></div>' +
+      '<div class="pval"><div class="age">' + fmt(age) + ' yrs</div>' +
+      (hasKg ? '<div class="wt">' + (kg * p.g).toFixed(1) + ' kg</div>' : '') + '</div>';
+    list.appendChild(row);
+  });
+
+  var jup = earthYears / 11.862, mars = earthYears / 1.8808;
+  document.getElementById("headline").innerHTML =
+    "On Jupiter you're just <b>" + fmt(jup) + "</b> years old 🪐";
+  document.getElementById("earthline").textContent =
+    "Earth age: " + earthYears.toFixed(1) + " years · Mars age: " + fmt(mars);
+  document.getElementById("fact").textContent = "🌌 Space fact: " + FACTS[Math.floor(Math.random() * FACTS.length)];
+
+  shareText = "I'm " + fmt(jup) + " years old on Jupiter and " + fmt(mars) + " on Mars 🚀 " +
+    (hasKg ? "On the Moon I'd weigh just " + (kg * 0.166).toFixed(1) + " kg! " : "") +
+    "Find your space age — made with worksmarto.com";
+
+  var r = document.getElementById("result");
+  r.style.display = "block";
+  r.scrollIntoView({behavior: "smooth"});
+});
+
+document.getElementById("share").addEventListener("click", function(){
+  if (window.Android && Android.share) { Android.share(shareText); }
+  else if (navigator.share) { navigator.share({text: shareText}); }
+  else { prompt("Copy and share:", shareText); }
+});
+
+// Twinkling star background
+(function(){
+  var c = document.getElementById("stars"), x = c.getContext("2d"), s = [];
+  function size(){
+    c.width = innerWidth; c.height = innerHeight; s = [];
+    for (var i = 0; i < 120; i++) s.push({x: Math.random() * c.width, y: Math.random() * c.height, r: Math.random() * 1.4 + .3, p: Math.random() * 6});
+  }
+  function draw(t){
+    x.clearRect(0, 0, c.width, c.height);
+    s.forEach(function(a){
+      x.globalAlpha = .35 + .65 * Math.abs(Math.sin(t / 900 + a.p));
+      x.fillStyle = "#fff"; x.beginPath(); x.arc(a.x, a.y, a.r, 0, 6.283); x.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  addEventListener("resize", size); size(); requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
