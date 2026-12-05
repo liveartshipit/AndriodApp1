@@ -46,13 +46,11 @@
 <div class="wrap">
   <div class="brand">Worksmarto · Space Lab</div>
   <h1>My Age in <span>Space</span> 🚀</h1>
-  <p class="sub">Every planet takes its own time to go around the Sun. See how old (and how heavy) you'd be out there.</p>
+  <p class="sub">Every planet takes its own time to go around the Sun. See how old you'd be out there.</p>
 
   <div class="panel">
     <label for="dob">Your birthday</label>
     <input type="date" id="dob">
-    <label for="kg">Your weight in kg (optional)</label>
-    <input type="number" id="kg" inputmode="decimal" placeholder="e.g. 65" min="1" max="400">
     <button class="btn" id="go">Launch 🚀</button>
     <div class="err" id="err"></div>
   </div>
@@ -100,8 +98,7 @@ document.getElementById("go").addEventListener("click", function(){
   var now = new Date();
   if(isNaN(born) || born > now){ err.textContent = "That date is in the future. Try again."; return; }
   var earthYears = (now - born) / (365.25 * 24 * 3600 * 1000);
-  var kg = parseFloat(document.getElementById("kg").value);
-  var hasKg = !isNaN(kg) && kg > 0;
+  var kg = 0, hasKg = false;
 
   var list = document.getElementById("list");
   list.innerHTML = "";

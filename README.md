@@ -1,6 +1,6 @@
 # 🚀 My Age in Space
 
-A tiny Android app: enter your birthday and see your age (and weight) on every planet.
+A tiny Android app: enter your birthday and see your age on every planet.
 Works fully offline. No data leaves your phone.
 
 ## Get the APK
